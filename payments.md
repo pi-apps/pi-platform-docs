@@ -66,6 +66,35 @@ This implementation is your responsibility.
 > side, and **do not** deliver whatever the user was trying to buy.
 
 
+## Verify before you complete
+
+`/complete` tells Pi that you saw the transaction. It does not excuse you from
+checking it yourself, and it does not mean the transaction matches the payment
+you approved.
+
+Before you call `/complete`, and again before you deliver anything, verify the
+TxID against the payment you created:
+
+1. **Read the transaction** from the Pi blockchain (Horizon) by the TxID. A
+   frontend can send any string; only the blockchain is the source of truth.
+2. **Check it succeeded** and that its timestamp falls inside the window you
+   approved. A failed or late transaction is not a payment.
+3. **Match the payment operation**: the amount, the asset (Pi) and the
+   destination (your wallet) must equal what you approved. If you set a memo,
+   it must match too.
+4. **Treat unknown as unknown.** If the transaction is not visible yet, wait
+   and retry the same read. Never treat a missing read as success, and never
+   re-create or re-approve the payment blindly.
+5. **One payment, one charge.** Store the PaymentID and TxID before calling
+   `/complete`, and resume incomplete payments from
+   `/payments/incomplete_server_payments` after a restart instead of starting
+   a new payment.
+
+Only after these checks should you mark the payment as paid on your side and
+deliver what the user bought. A successful match means "this transaction pays
+this payment"; it does not replace your own policy checks on refunds,
+disputes or limits.
+
 ## Simplified flow
 
 This diagram shows the same payment flow from your app's point of view in a simplified manner.
